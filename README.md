@@ -1,10 +1,15 @@
 # 星汇广场 · 楼层导览（GitHub Pages）
 
+**在线预览：** https://123kaige.github.io/mall-floor-guide/  
+**仓库：** https://github.com/123kaige/mall-floor-guide
+
 这是给 **单文件 HTML 楼层导览页** 准备的最小 GitHub Pages 仓库。
 
 - `index.html`：楼层导览工具（纯 HTML/CSS/JS，无外部依赖）
 - `.github/workflows/deploy-pages.yml`：推送到 GitHub 后自动发布 Pages
 - `publish.sh`：把新生成的 HTML 换成 `index.html`，自动 commit + push
+
+![Deploy](https://github.com/123kaige/mall-floor-guide/actions/workflows/deploy-pages.yml/badge.svg)
 
 ## 一、第一次发布
 
