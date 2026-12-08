@@ -16,9 +16,10 @@
 3. 选择 **Public**（免费 GitHub Pages 需要公开仓库）
 4. 仓库名例如 `mall-floor-guide`
 5. 发布后打开仓库 → **Settings → Pages**
-6. 如果 Source 不是 **GitHub Actions**，改成 **GitHub Actions**
+6. 把 **Build and deployment → Source** 设为 **GitHub Actions**
+7. 打开 **Actions**，选择 **Deploy mall floor guide to GitHub Pages**，点 **Run workflow** 或等下一次 push
 
-Workflow 在第一次推送时会自动尝试开启 Pages；若组织策略不允许，按上面第 5-6 步手动切换一次即可。
+> 首次必须在 Settings → Pages 里把 Source 设为 **GitHub Actions**。之后每次 push 都会自动部署，无需再设置。
 
 ### 方式 B：命令行
 
@@ -74,8 +75,7 @@ workflow 会自动选择最近提交的 HTML 作为首页并重新部署。
 - 需要多人共享同一份布局时，用页面里的「导出布局」生成 JSON，再在目标浏览器导入/维护。
 - 免费账户的 Pages 通常要求仓库为 **Public**。如果楼层图属于敏感资料，请勿发布到公开 Pages，建议改用内网服务器（见 LECD 项目的 `docs/DEPLOY.md`）。
 - 自定义域名：Settings → Pages → Custom domain。
-- 如果 Actions 报 `Pages is not enabled`，去 Settings → Pages 把 Source 设为 **GitHub Actions** 后重新运行 workflow。
-- 如果 `configure-pages` 无法自动开启 Pages，删除 workflow 中的 `enablement: true`，手动在 Settings 里启用后再运行。
+- 如果 Actions 报 `Pages is not enabled` / `Get Pages site failed`，去 Settings → Pages 把 Source 设为 **GitHub Actions** 后重新运行 workflow。
 
 ## 五、文件结构
 
