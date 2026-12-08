@@ -1,0 +1,91 @@
+name: Deploy mall floor guide to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.html"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Prepare static site
+        id: prepare
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          shopt -s nullglob
+          files=( *.html )
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::仓库根目录没有 HTML 文件"
+            exit 1
+          fi
+
+          # 所有根目录 HTML 都复制进站点（其他页面也能访问）
+          cp "${files[@]}" _site/
+
+          # 选最近一次提交的 HTML 作为首页；如果没有 index.html，
+          # 把刚上传的新 HTML 自动变成首页，保证预览链接立即更新。
+          best="${files[0]}"
+          best_ts=-1
+          for f in "${files[@]}"; do
+            ts=$(git log -1 --format=%ct -- "$f" 2>/dev/null || echo 0)
+            if [ "$ts" -gt "$best_ts" ]; then
+              best_ts=$ts
+              best=$f
+            fi
+          done
+          if [ ! -f _site/index.html ]; then
+            cp "$best" _site/index.html
+          elif [ "$best" != "index.html" ] && [ "$best_ts" -gt "$(git log -1 --format=%ct -- index.html 2>/dev/null || echo 0)" ]; then
+            cp "$best" _site/index.html
+          fi
+
+          echo "首页来源：$best"
+          echo "selected=$best" >> "$GITHUB_OUTPUT"
+          find _site -maxdepth 1 -type f -printf "%f\n" | sort
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Write preview link
+        run: |
+          {
+            echo "### ✅ GitHub Pages 已更新"
+            echo ""
+            echo "- 预览地址：${{ steps.deployment.outputs.page_url }}"
+            echo "- 首页来源：\`${{ steps.prepare.outputs.selected }}\`"
+            echo "- 提交：\`${{ github.sha }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

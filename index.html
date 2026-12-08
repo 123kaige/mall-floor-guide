@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星汇广场 · 楼层导览图</title>
+<style>
+:root {
+  --ink: #1d2733;
+  --muted: #7b8491;
+  --line: #ded5c7;
+  --paper: #f7f1e7;
+  --paper-2: #efe7d9;
+  --navy: #152234;
+  --navy-2: #1e3048;
+  --orange: #e8793d;
+  --orange-soft: #fff1e8;
+  --green: #2f8f63;
+  --red: #d9534f;
+  --shadow: 0 18px 50px rgba(42, 34, 22, .16);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #e9e2d6;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* ===== 顶部 ===== */
+.topbar {
+  height: 78px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 24px;
+  background: linear-gradient(120deg, var(--navy), var(--navy-2));
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(10, 20, 34, .22);
+  position: relative;
+  z-index: 10;
+}
+.brand { display: flex; align-items: center; gap: 12px; flex: none; }
+.brand-logo {
+  width: 44px; height: 44px; border-radius: 14px;
+  display: grid; place-items: center;
+  background: linear-gradient(145deg, #ffb37b, var(--orange));
+  color: #fff; font-weight: 800; font-size: 20px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+}
+.brand h1 { margin: 0; font-size: 18px; letter-spacing: .04em; }
+.brand p { margin: 3px 0 0; font-size: 12px; color: rgba(255,255,255,.6); }
+.floor-tabs {
+  display: flex; align-items: center; gap: 8px;
+  flex: 1; min-width: 0; overflow-x: auto;
+  scrollbar-width: none;
+}
+.floor-tabs::-webkit-scrollbar { display: none; }
+.floor-tab {
+  border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.07);
+  color: rgba(255,255,255,.75);
+  border-radius: 13px;
+  padding: 8px 17px;
+  min-width: 84px;
+  text-align: left;
+  transition: .18s ease;
+}
+.floor-tab strong { display: block; font-size: 16px; color: #fff; line-height: 1.2; }
+.floor-tab small { display: block; font-size: 10px; margin-top: 2px; opacity: .65; }
+.floor-tab:hover { background: rgba(255,255,255,.14); }
+.floor-tab.active {
+  background: linear-gradient(145deg, #ffb37b, var(--orange));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(232,121,61,.28);
+}
+.floor-tab.active small { opacity: .9; }
+.top-actions { display: flex; gap: 8px; flex: none; }
+.btn {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 14px;
+  background: #f2eadf;
+  color: var(--ink);
+  transition: .15s ease;
+  white-space: nowrap;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn.ghost { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: #fff; }
+.btn.ghost:hover { background: rgba(255,255,255,.16); }
+.btn.warn { background: var(--orange-soft); color: #b85424; border-color: #f3c9b2; }
+.btn.subtle { background: transparent; border-color: var(--line); color: var(--muted); }
+.btn.subtle:hover { color: var(--ink); border-color: #bfb3a2; }
+
+/* ===== 主体 ===== */
+.layout {
+  height: calc(100vh - 78px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 326px;
+  gap: 16px;
+  padding: 16px;
+}
+.map-card {
+  min-width: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  background: var(--paper);
+  border: 1px solid rgba(120, 100, 72, .16);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.map-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 14px; padding: 17px 20px 12px;
+  border-bottom: 1px solid rgba(120, 100, 72, .12);
+  flex: none;
+}
+.map-head h2 { margin: 0; font-size: 21px; letter-spacing: .03em; }
+.map-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.map-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.save-state { font-size: 12px; color: var(--green); margin-right: 4px; }
+.save-state.saving { color: var(--orange); }
+.map-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px 30px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255,255,255,.55), transparent 65%),
+    var(--paper);
+}
+#plan {
+  width: 100%; height: 100%;
+  max-height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  border-radius: 14px;
+}
+.map-hint {
+  position: absolute;
+  left: 20px; bottom: 9px;
+  font-size: 11px; color: #9d917e;
+  background: rgba(247,241,231,.9);
+  padding: 4px 8px; border-radius: 6px;
+}
+/* ===== 右侧面板 ===== */
+.sidebar {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 2px;
+}
+.panel {
+  background: #fffdf9;
+  border: 1px solid rgba(120, 100, 72, .14);
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgba(60, 45, 25, .08);
+  padding: 14px;
+}
+.panel-title {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; margin-bottom: 11px;
+  font-size: 14px; font-weight: 700; color: #2b3644;
+}
+.panel-title span { font-size: 10px; font-weight: 400; color: var(--muted); }
+.room-empty { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.room-editor label { display: block; margin-bottom: 10px; font-size: 11px; color: var(--muted); }
+.room-editor input, .room-editor select {
+  width: 100%; margin-top: 5px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: #fbf8f2; color: var(--ink);
+  padding: 8px 10px; outline: none;
+}
+.room-editor input:focus, .room-editor select:focus { border-color: var(--orange); }
+.room-type-note { font-size: 11px; line-height: 1.55; color: var(--muted); margin: 4px 0 0; }
+
+.palette-group { margin-bottom: 13px; }
+.palette-group:last-child { margin-bottom: 0; }
+.palette-group h4 {
+  margin: 0 0 7px; font-size: 11px; font-weight: 600;
+  color: #9b8f7d; letter-spacing: .04em;
+}
+.palette-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.equipment-card {
+  display: flex; align-items: center; gap: 8px;
+  border: 1px solid #e6ded1;
+  background: #fcfaf6;
+  color: #3c4652;
+  border-radius: 10px;
+  padding: 8px 9px;
+  font-size: 11px;
+  text-align: left;
+  touch-action: none;
+  transition: .15s ease;
+}
+.equipment-card:hover { border-color: #e6b08d; background: #fff7ef; transform: translateY(-1px); }
+.equipment-card:active { cursor: grabbing; }
+.equipment-card .icon-box {
+  width: 27px; height: 27px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 8px; background: #f1e8da; color: #8d6338;
+}
+.equipment-card:hover .icon-box { background: #ffe4d1; color: #c65c25; }
+.icon-box svg, .equipment svg { width: 17px; height: 17px; display: block; }
+
+.selected-equipment {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 2px;
+}
+.selected-equipment .big-icon {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: #fff1e4; color: #b95d29;
+  display: grid; place-items: center;
+}
+.selected-equipment .big-icon svg { width: 24px; height: 24px; }
+.selected-equipment strong { display: block; font-size: 13px; }
+.selected-equipment small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.selected-actions { display: flex; gap: 7px; margin-top: 11px; }
+.selected-actions .btn { flex: 1; padding: 7px 9px; font-size: 11px; }
+
+/* ===== SVG 图纸 ===== */
+#plan .mall-bg { fill: #cabfa9; }
+#plan .mall-inner { fill: #f9f5ed; }
+#plan .corridor { fill: #efe7d9; }
+#plan .corridor-grid { stroke: #dfd4c2; stroke-width: 1; opacity: .75; }
+#plan .mall-wall { fill: none; stroke: #625747; stroke-width: 13; stroke-linejoin: round; }
+#plan .mall-wall-thin { fill: none; stroke: #8e806b; stroke-width: 2; }
+#plan .court { fill: #e5dccb; stroke: #cfc1ab; stroke-width: 2; }
+#plan .court-text { fill: #a4967e; font-size: 14px; letter-spacing: 5px; text-anchor: middle; }
+#plan .entrance { fill: #f7f1e7; stroke: #b9a98f; stroke-width: 2; }
+#plan .entrance-text { fill: #8b7a61; font-size: 12px; text-anchor: middle; letter-spacing: 2px; }
+#plan .static-label { fill: #a99b85; font-size: 12px; text-anchor: middle; }
+#plan .floor-watermark {
+  fill: rgba(116, 100, 76, .08);
+  font-size: 102px; font-weight: 800;
+  text-anchor: middle; letter-spacing: 4px;
+  pointer-events: none;
+}
+.room-shape {
+  stroke: #665949; stroke-width: 7; stroke-linejoin: round;
+  transition: filter .15s ease, opacity .15s ease;
+  cursor: move;
+}
+.room-shape:hover { filter: brightness(1.025); }
+.room-group.selected .room-shape {
+  stroke: #d96c31;
+  filter: drop-shadow(0 4px 10px rgba(217,108,49,.22));
+}
+.room-group.compatible .room-shape { stroke: #3a966b; }
+.room-group.incompatible .room-shape { opacity: .42; }
+.room-group.hover-valid .room-shape { stroke: #147a4d; stroke-width: 10; }
+.room-group.hover-invalid .room-shape { stroke: #c84c45; stroke-width: 9; }
+.room-label { fill: #3e4a56; font-size: 17px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.room-sub { fill: #7b6e5c; font-size: 11px; text-anchor: middle; letter-spacing: 1px; pointer-events: none; }
+.room-handle {
+  fill: #fffdf8; stroke: #d96c31; stroke-width: 2.5;
+  cursor: nwse-resize;
+}
+.room-edge {
+  fill: #d96c31; stroke: #fff; stroke-width: 2;
+  cursor: move;
+}
+.room-handle:hover, .room-edge:hover { fill: #ffd6bd; }
+.equipment {
+  cursor: grab;
+  filter: drop-shadow(0 3px 4px rgba(45, 36, 24, .18));
+}
+.equipment:active { cursor: grabbing; }
+.equipment .eq-bg { fill: #fffdf8; stroke: #dbcbb8; stroke-width: 2; }
+.equipment .eq-icon { color: #795e3f; }
+.equipment:hover .eq-bg { stroke: #d96c31; }
+.equipment.selected .eq-bg { stroke: #d96c31; stroke-width: 3.5; }
+.equipment.selected .eq-ring { fill: none; stroke: rgba(217,108,49,.3); stroke-width: 7; }
+.equipment .eq-icon svg { width: 18px; height: 18px; }
+.equipment text { font-size: 8px; fill: #7f705c; text-anchor: middle; pointer-events: none; }
+
+/* ===== 拖拽 / 提示 ===== */
+.drag-ghost {
+  position: fixed; z-index: 99; pointer-events: none;
+  width: 42px; height: 42px; margin: -21px 0 0 -21px;
+  border-radius: 12px; border: 1px solid #e0a27d;
+  background: #fff8f1; color: #b95d29;
+  display: grid; place-items: center;
+  box-shadow: 0 10px 22px rgba(65, 45, 25, .22);
+}
+.drag-ghost svg { width: 23px; height: 23px; }
+.toast {
+  position: fixed; left: 50%; bottom: 26px;
+  transform: translateX(-50%);
+  background: #26303c; color: #fff;
+  border-radius: 10px; padding: 9px 15px;
+  font-size: 12px; z-index: 120;
+  box-shadow: 0 10px 24px rgba(0,0,0,.22);
+  max-width: min(90vw, 520px);
+}
+.toast.err { background: #7e3430; }
+
+/* ===== 响应式 ===== */
+@media (max-width: 980px) {
+  body { overflow: auto; }
+  .topbar { height: auto; min-height: 72px; flex-wrap: wrap; padding: 10px 14px; gap: 10px; }
+  .floor-tabs { order: 3; flex-basis: 100%; }
+  .top-actions { margin-left: auto; }
+  .layout { height: auto; grid-template-columns: 1fr; padding: 10px; }
+  .map-card { min-height: 620px; }
+  .map-head { align-items: flex-start; flex-direction: column; }
+  .map-tools { justify-content: flex-start; }
+  .sidebar { overflow: visible; }
+  .palette-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .brand h1 { font-size: 16px; }
+  .top-actions .btn { padding: 7px 10px; font-size: 12px; }
+  .map-card { min-height: 520px; }
+  .palette-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cashier" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V5h10v2M8 17v3M16 17v3M7 12h3"/></symbol>
+    <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 4a2 2 0 1 1 2 2c-1 0-2 .6-2 1.8V9"/><path d="M12 9 4 16h16z"/></symbol>
+    <symbol id="i-dining" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 3"/></symbol>
+    <symbol id="i-jewelry" viewBox="0 0 24 24"><path d="M6 4h12l3 5-9 11L3 9z"/><path d="M3 9h18M8 4l4 5 4-5"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M5 8h11v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z"/><path d="M16 9h2a3 3 0 0 1 0 6h-2M7 4c1 1 2 1 3 0"/></symbol>
+    <symbol id="i-movie" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 6v12M17 6v12M3 10h4M3 14h4M17 10h4M17 14h4"/></symbol>
+    <symbol id="i-kids" viewBox="0 0 24 24"><circle cx="12" cy="13" r="6"/><circle cx="9.5" cy="12" r=".8"/><circle cx="14.5" cy="12" r=".8"/><path d="M10 15c1 1 3 1 4 0M12 7V4M9 4h6"/></symbol>
+    <symbol id="i-beauty" viewBox="0 0 24 24"><rect x="7" y="10" width="10" height="10" rx="2"/><path d="M9 10V5h6v5M12 3v2M9 14h6"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-6v-5H10v5H4z"/></symbol>
+    <symbol id="i-sports" viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></symbol>
+    <symbol id="i-wc" viewBox="0 0 24 24"><circle cx="7" cy="5" r="2"/><circle cx="17" cy="5" r="2"/><path d="M5 8h4v5H5zM9 8l1 6M15 8h4l-1 6M17 8v12M7 13v7"/></symbol>
+    <symbol id="i-elevator" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 7l-2 3h4zM12 17l-2-3h4zM3 12h2M19 12h2"/></symbol>
+    <symbol id="i-escalator" viewBox="0 0 24 24"><path d="M4 19h4l8-12h4"/><path d="M5 15h3l6-9h4"/><circle cx="16" cy="6" r="1.5"/></symbol>
+    <symbol id="i-rest" viewBox="0 0 24 24"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M5 11h14v7M5 15h14M6 18v2M18 18v2"/></symbol>
+    <symbol id="i-atm" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h5M8 15h3M15 17h2"/></symbol>
+    <symbol id="i-extinguisher" viewBox="0 0 24 24"><path d="M8 9h6v10H8zM10 9V5h4v4M14 5h3v4M9 13h4"/><path d="M8 7H6"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></symbol>
+    <symbol id="i-hydrant" viewBox="0 0 24 24"><path d="M9 7h6v13H9zM7 10h3v3H7zM14 10h3v3h-3zM10 4h4v3h-4zM12 13v3"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">星</div>
+    <div>
+      <h1>星汇广场 · 楼层导览</h1>
+      <p>MALL FLOOR GUIDE · 拖拽编辑平面与设备</p>
+    </div>
+  </div>
+  <nav class="floor-tabs" id="floorTabs" aria-label="楼层切换"></nav>
+  <div class="top-actions">
+    <button class="btn ghost" id="btnExport" type="button">导出布局</button>
+    <button class="btn ghost" id="btnReset" type="button">重置本层</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="map-card">
+    <div class="map-head">
+      <div>
+        <h2 id="floorTitle">1F · 时尚生活</h2>
+        <p id="floorMeta">5 个房间 · 0 件设备</p>
+      </div>
+      <div class="map-tools">
+        <span class="save-state" id="saveState">已自动保存</span>
+        <button class="btn subtle" id="btnClearEquip" type="button">清空本层设备</button>
+      </div>
+    </div>
+    <div class="map-wrap">
+      <svg id="plan" viewBox="0 0 1000 680" preserveAspectRatio="xMidYMid meet" aria-label="商场楼层平面图"></svg>
+      <div class="map-hint">拖动房间角点或墙体调整轮廓 · 从右侧拖入设备</div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <section class="panel room-panel">
+      <div class="panel-title">房间属性 <span>点击房间选择</span></div>
+      <div class="room-empty" id="roomEmpty">点击平面图中的房间，可修改名称、功能，并拖动墙体调整轮廓。</div>
+      <div class="room-editor" id="roomEditor" hidden>
+        <label>房间名称<input id="roomName" maxlength="20" type="text"></label>
+        <label>房间功能<select id="roomType"></select></label>
+        <p class="room-type-note" id="roomHint"></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">设备图标库 <span>拖到平面图放置</span></div>
+      <div id="palette"></div>
+    </section>
+
+    <section class="panel" id="selectedPanel" hidden>
+      <div class="panel-title">已选设备 <span>可拖动调整位置</span></div>
+      <div class="selected-equipment">
+        <div class="big-icon" id="selectedIcon"></div>
+        <div>
+          <strong id="selectedName"></strong>
+          <small id="selectedMeta"></small>
+        </div>
+      </div>
+      <div class="selected-actions">
+        <button class="btn warn" id="btnRemoveEquip" type="button">删除设备</button>
+        <button class="btn subtle" id="btnFocusRoom" type="button">选中所在房间</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<div id="dragGhost" class="drag-ghost" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var STORAGE_KEY = "mall.floor.guide.v1";
+
+  var ROOM_TYPES = {
+    fashion: { name: "服饰", color: "#f7dfe2", ink: "#9d4e5d" },
+    jewelry: { name: "珠宝", color: "#f3e4c6", ink: "#9c7331" },
+    food: { name: "餐饮", color: "#f9e0d1", ink: "#a85a32" },
+    market: { name: "超市", color: "#dcebdd", ink: "#4d7b5c" },
+    service: { name: "服务台", color: "#dce6f2", ink: "#4b6d92" },
+    cafe: { name: "咖啡", color: "#eadfce", ink: "#866343" },
+    kids: { name: "儿童", color: "#e9e0f5", ink: "#705493" },
+    sports: { name: "运动", color: "#d9e9ed", ink: "#3f7380" },
+    cinema: { name: "影院", color: "#e3def2", ink: "#5f5293" },
+    beauty: { name: "美容", color: "#f6dce7", ink: "#9a4f70" },
+    home: { name: "家居", color: "#e9e4d8", ink: "#78694f" }
+  };
+
+  var EQUIPMENT = {
+    cashier: { name: "收银台", icon: "cashier", group: "店铺设备", rooms: ["fashion", "jewelry", "market", "service", "cafe", "food", "cinema", "beauty", "home", "sports", "kids"] },
+    hanger: { name: "服装陈列", icon: "hanger", group: "店铺设备", rooms: ["fashion", "sports"] },
+    dining: { name: "餐桌", icon: "dining", group: "店铺设备", rooms: ["food", "cafe"] },
+    jewelry: { name: "珠宝柜", icon: "jewelry", group: "店铺设备", rooms: ["jewelry"] },
+    coffee: { name: "咖啡机", icon: "coffee", group: "店铺设备", rooms: ["cafe", "food"] },
+    movie: { name: "影院入口", icon: "movie", group: "店铺设备", rooms: ["cinema"] },
+    kids: { name: "儿童设施", icon: "kids", group: "店铺设备", rooms: ["kids"] },
+    beauty: { name: "美容台", icon: "beauty", group: "店铺设备", rooms: ["beauty"] },
+    home: { name: "家居展台", icon: "home", group: "店铺设备", rooms: ["home"] },
+    sports: { name: "运动器械", icon: "sports", group: "店铺设备", rooms: ["sports"] },
+    info: { name: "服务台", icon: "info", group: "公共设施", rooms: ["service"] },
+    wc: { name: "卫生间", icon: "wc", group: "公共设施", public: true },
+    elevator: { name: "电梯", icon: "elevator", group: "公共设施", public: true },
+    escalator: { name: "扶梯", icon: "escalator", group: "公共设施", public: true },
+    rest: { name: "休息椅", icon: "rest", group: "公共设施", public: true },
+    atm: { name: "ATM", icon: "atm", group: "公共设施", public: true },
+    extinguisher: { name: "灭火器", icon: "extinguisher", group: "安全设施", public: true },
+    exit: { name: "安全出口", icon: "exit", group: "安全设施", public: true },
+    hydrant: { name: "消防栓", icon: "hydrant", group: "安全设施", public: true }
+  };
+
+  var ROOM_POINTS = [
+    [[50, 50], [410, 50], [410, 230], [50, 230]],
+    [[450, 50], [550, 50], [550, 230], [450, 230]],
+    [[590, 50], [950, 50], [950, 230], [590, 230]],
+    [[50, 420], [410, 420], [410, 630], [50, 630]],
+    [[590, 420], [950, 420], [950, 630], [590, 630]]
+  ];
+
+  var FLOOR_DEFS = [
+    {
+      id: 1, label: "1F", theme: "时尚生活",
+      rooms: [["服饰 A", "fashion"], ["珠宝", "jewelry"], ["餐饮", "food"], ["超市", "market"], ["服务台", "service"]],
+      seed: [["cashier", 230, 145], ["hanger", 330, 150], ["info", 770, 530], ["extinguisher", 500, 330], ["exit", 500, 550]]
+    },
+    {
+      id: 2, label: "2F", theme: "品质生活",
+      rooms: [["女装", "fashion"], ["男装", "fashion"], ["咖啡", "cafe"], ["童装", "kids"], ["运动", "sports"]],
+      seed: [["hanger", 230, 145], ["coffee", 770, 145], ["wc", 500, 600], ["rest", 300, 330], ["escalator", 500, 445]]
+    },
+    {
+      id: 3, label: "3F", theme: "休闲娱乐",
+      rooms: [["影院", "cinema"], ["美容", "beauty"], ["美食广场", "food"], ["儿童乐园", "kids"], ["家居", "home"]],
+      seed: [["movie", 230, 145], ["beauty", 500, 145], ["kids", 230, 525], ["extinguisher", 500, 330], ["exit", 500, 550]]
+    }
+  ];
+
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function $(id) { return document.getElementById(id); }
+  function svgEl(name, attrs) {
+    var node = document.createElementNS(SVGNS, name);
+    if (attrs) Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    return node;
+  }
+
+  function pointInPolygon(x, y, pts) {
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function polygonArea(pts) {
+    var s = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var j = (i + 1) % pts.length;
+      s += pts[i][0] * pts[j][1] - pts[j][0] * pts[i][1];
+    }
+    return Math.abs(s) / 2;
+  }
+  function centroid(pts) {
+    var x = 0, y = 0;
+    pts.forEach(function (p) { x += p[0]; y += p[1]; });
+    return { x: x / pts.length, y: y / pts.length };
+  }
+  function snap(v) { return Math.round(v / 5) * 5; }
+  function clampNum(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+  function equipmentAllowed(typeId, room) {
+    var def = EQUIPMENT[typeId];
+    if (!def) return false;
+    if (def.public) return true;
+    return !!(room && def.rooms && def.rooms.indexOf(room.type) >= 0);
+  }
+  function defaultFloors() {
+    return FLOOR_DEFS.map(function (def) {
+      var rooms = def.rooms.map(function (info, index) {
+        return {
+          id: "f" + def.id + "-r" + (index + 1),
+          name: info[0],
+          type: info[1],
+          points: clone(ROOM_POINTS[index])
+        };
+      });
+      var equipment = def.seed.map(function (seed, index) {
+        var room = rooms.filter(function (r) { return pointInPolygon(seed[1], seed[2], r.points); })[0] || null;
+        return {
+          id: "e" + def.id + "-" + (index + 1),
+          type: seed[0],
+          x: seed[1],
+          y: seed[2],
+          roomId: room ? room.id : null
+        };
+      });
+      return { id: def.id, label: def.label, theme: def.theme, rooms: rooms, equipment: equipment };
+    });
+  }
+
+  var state = {
+    floors: [],
+    activeFloor: 1,
+    selectedRoom: null,
+    selectedEquip: null,
+    drag: null,
+    saveTimer: null,
+    dragEnterRoom: null
+  };
+
+  function loadState() {
+    var defaults = defaultFloors();
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (e) { saved = null; }
+    if (!saved || !Array.isArray(saved.floors) || saved.floors.length !== 3) {
+      state.floors = defaults;
+    } else {
+      state.floors = defaults.map(function (d) {
+        var item = saved.floors.filter(function (f) { return f.id === d.id; })[0];
+        if (!item || !Array.isArray(item.rooms) || !Array.isArray(item.equipment)) return d;
+        return {
+          id: d.id,
+          label: d.label,
+          theme: item.theme || d.theme,
+          rooms: item.rooms.map(function (r, i) {
+            return {
+              id: r.id || ("f" + d.id + "-r" + (i + 1)),
+              name: String(r.name || "房间 " + (i + 1)).slice(0, 20),
+              type: ROOM_TYPES[r.type] ? r.type : "fashion",
+              points: Array.isArray(r.points) && r.points.length === 4
+                ? r.points.map(function (p) { return [Number(p[0]) || 0, Number(p[1]) || 0]; })
+                : clone(ROOM_POINTS[i] || ROOM_POINTS[0])
+            };
+          }),
+          equipment: item.equipment.map(function (e, i) {
+            return {
+              id: e.id || ("e" + d.id + "-saved-" + i),
+              type: EQUIPMENT[e.type] ? e.type : "info",
+              x: Number(e.x) || 500,
+              y: Number(e.y) || 340,
+              roomId: e.roomId || null
+            };
+          })
+        };
+      });
+    }
+    state.activeFloor = 1;
+    state.selectedRoom = null;
+    state.selectedEquip = null;
+  }
+
+  function currentFloor() {
+    return state.floors.filter(function (f) { return f.id === state.activeFloor; })[0] || state.floors[0];
+  }
+  function currentRoom() {
+    var floor = currentFloor();
+    return floor && state.selectedRoom ? floor.rooms.filter(function (r) { return r.id === state.selectedRoom; })[0] : null;
+  }
+  function currentEquip() {
+    var floor = currentFloor();
+    return floor && state.selectedEquip ? floor.equipment.filter(function (e) { return e.id === state.selectedEquip; })[0] : null;
+  }
+  function roomAt(x, y) {
+    var floor = currentFloor();
+    var rooms = floor.rooms.slice().reverse();
+    for (var i = 0; i < rooms.length; i++) {
+      if (pointInPolygon(x, y, rooms[i].points)) return rooms[i];
+    }
+    return null;
+  }
+  function roomName(roomId) {
+    var floor = currentFloor();
+    var room = floor.rooms.filter(function (r) { return r.id === roomId; })[0];
+    return room ? room.name : "公共通道";
+  }
+
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, floors: state.floors })); } catch (e) {}
+    var save = $("saveState");
+    if (save) {
+      save.textContent = "已自动保存 " + new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+      save.classList.remove("saving");
+    }
+  }
+  function markSaving() {
+    var save = $("saveState");
+    if (save) {
+      save.textContent = "保存中…";
+      save.classList.add("saving");
+    }
+  }
+
+  function toast(message, isError) {
+    var t = $("toast");
+    t.textContent = message;
+    t.className = "toast" + (isError ? " err" : "");
+    t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  function equipmentRoomText(equip, floor) {
+    if (!equip.roomId) return "公共通道";
+    var room = floor.rooms.filter(function (r) { return r.id === equip.roomId; })[0];
+    return room ? room.name : "公共通道";
+  }
+
+  function iconMarkup(typeId) {
+    var def = EQUIPMENT[typeId] || EQUIPMENT.info;
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-' + def.icon + '"></use></svg>';
+  }
+
+  function updateFloorMeta() {
+    var floor = currentFloor();
+    if (!floor) return;
+    $("floorTitle").textContent = floor.label + " · " + floor.theme;
+    $("floorMeta").textContent = floor.rooms.length + " 个房间 · " + floor.equipment.length + " 件设备 · 点击房间可编辑";
+  }
+
+  function renderFloorTabs() {
+    var tabs = $("floorTabs");
+    tabs.innerHTML = "";
+    state.floors.forEach(function (floor) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "floor-tab" + (floor.id === state.activeFloor ? " active" : "");
+      btn.dataset.floor = floor.id;
+      btn.innerHTML = "<strong>" + floor.label + "</strong><small>" + floor.theme + "</small>";
+      btn.addEventListener("click", function () {
+        if (state.drag) return;
+        state.activeFloor = floor.id;
+        state.selectedRoom = null;
+        state.selectedEquip = null;
+        renderAll();
+      });
+      tabs.appendChild(btn);
+    });
+  }
+
+  function renderPalette() {
+    var palette = $("palette");
+    palette.innerHTML = "";
+    var groups = ["店铺设备", "公共设施", "安全设施"];
+    groups.forEach(function (group) {
+      var types = Object.keys(EQUIPMENT).filter(function (id) { return EQUIPMENT[id].group === group; });
+      if (!types.length) return;
+      var wrap = document.createElement("div");
+      wrap.className = "palette-group";
+      var title = document.createElement("h4");
+      title.textContent = group;
+      wrap.appendChild(title);
+      var grid = document.createElement("div");
+      grid.className = "palette-grid";
+      types.forEach(function (typeId) {
+        var def = EQUIPMENT[typeId];
+        var card = document.createElement("button");
+        card.type = "button";
+        card.className = "equipment-card";
+        card.dataset.type = typeId;
+        card.innerHTML = '<span class="icon-box">' + iconMarkup(typeId) + '</span><span>' + def.name + '</span>';
+        card.title = def.public ? "公共设施，可放在房间或通道" : "仅可放入：" + def.rooms.map(function (r) { return ROOM_TYPES[r].name; }).join(" / ");
+        card.addEventListener("pointerdown", function (ev) { startPaletteDrag(ev, typeId); });
+        grid.appendChild(card);
+      });
+      wrap.appendChild(grid);
+      palette.appendChild(wrap);
+    });
+  }
+
+  function renderPanels() {
+    var room = currentRoom();
+    var floor = currentFloor();
+    $("roomEmpty").hidden = !!room;
+    $("roomEditor").hidden = !room;
+    if (room) {
+      $("roomName").value = room.name;
+      var typeSelect = $("roomType");
+      if (!typeSelect.options.length) {
+        Object.keys(ROOM_TYPES).forEach(function (id) {
+          var option = document.createElement("option");
+          option.value = id;
+          option.textContent = ROOM_TYPES[id].name;
+          typeSelect.appendChild(option);
+        });
+      }
+      typeSelect.value = room.type;
+      var compatible = Object.keys(EQUIPMENT).filter(function (id) {
+        return equipmentAllowed(id, room);
+      }).map(function (id) { return EQUIPMENT[id].name; });
+      $("roomHint").textContent = "可放置设备：" + compatible.slice(0, 8).join("、") + (compatible.length > 8 ? " 等" : "");
+    }
+
+    var equip = currentEquip();
+    $("selectedPanel").hidden = !equip;
+    if (equip) {
+      $("selectedIcon").innerHTML = iconMarkup(equip.type);
+      $("selectedName").textContent = EQUIPMENT[equip.type].name;
+      $("selectedMeta").textContent = equipmentRoomText(equip, floor) + " · x" + Math.round(equip.x) + " / y" + Math.round(equip.y);
+    }
+  }
+
+  function svgPoint(ev) {
+    var svg = $("plan");
+    var pt = svg.createSVGPoint();
+    pt.x = ev.clientX;
+    pt.y = ev.clientY;
+    var matrix = svg.getScreenCTM();
+    if (!matrix) return { x: 0, y: 0 };
+    var out = pt.matrixTransform(matrix.inverse());
+    return { x: out.x, y: out.y };
+  }
+
+  function insideMall(p) {
+    return p.x >= 32 && p.x <= 968 && p.y >= 32 && p.y <= 648;
+  }
+
+  function roomGroups() {
+    return $("plan").querySelectorAll(".room-group");
+  }
+
+  function clearCompatClasses() {
+    var groups = roomGroups();
+    for (var i = 0; i < groups.length; i++) {
+      groups[i].classList.remove("compatible", "incompatible", "hover-valid", "hover-invalid");
+    }
+  }
+
+  function applyCompatClasses(typeId) {
+    var def = EQUIPMENT[typeId];
+    var groups = roomGroups();
+    for (var i = 0; i < groups.length; i++) {
+      var roomId = groups[i].getAttribute("data-room");
+      var room = currentFloor().rooms.filter(function (r) { return r.id === roomId; })[0];
+      var allowed = def && (def.public || equipmentAllowed(typeId, room));
+      groups[i].classList.toggle("compatible", !!allowed);
+      groups[i].classList.toggle("incompatible", !allowed);
+    }
+  }
+
+  function setHoverRoom(room) {
+    var groups = roomGroups();
+    for (var i = 0; i < groups.length; i++) {
+      groups[i].classList.remove("hover-valid", "hover-invalid");
+      if (room && groups[i].getAttribute("data-room") === room.id && state.drag) {
+        var typeId = state.drag.typeId || (state.drag.equip && state.drag.equip.type);
+        var def = EQUIPMENT[typeId];
+        var allowed = def && (def.public || equipmentAllowed(typeId, room));
+        groups[i].classList.add(allowed ? "hover-valid" : "hover-invalid");
+      }
+    }
+  }
+
+  function createGhost(typeId) {
+    var ghost = $("dragGhost");
+    ghost.innerHTML = iconMarkup(typeId);
+    ghost.hidden = false;
+    return ghost;
+  }
+  function moveGhost(ev) {
+    var ghost = $("dragGhost");
+    ghost.style.left = ev.clientX + "px";
+    ghost.style.top = ev.clientY + "px";
+  }
+  function removeGhost() {
+    $("dragGhost").hidden = true;
+    $("dragGhost").innerHTML = "";
+  }
+
+  function startPaletteDrag(ev, typeId) {
+    if (state.drag) return;
+    ev.preventDefault();
+    state.drag = { kind: "palette", typeId: typeId, moved: false, point: null, room: null };
+    createGhost(typeId);
+    moveGhost(ev);
+    applyCompatClasses(typeId);
+    document.body.style.userSelect = "none";
+  }
+
+  function addEquipment(typeId, point, room) {
+    var floor = currentFloor();
+    var equip = {
+      id: "e" + state.activeFloor + "-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1000),
+      type: typeId,
+      x: snap(clampNum(point.x, 42, 958)),
+      y: snap(clampNum(point.y, 42, 638)),
+      roomId: room ? room.id : null
+    };
+    floor.equipment.push(equip);
+    state.selectedEquip = equip.id;
+    state.selectedRoom = room ? room.id : null;
+    persist();
+    renderAll();
+    toast("已放置：" + EQUIPMENT[typeId].name + (room ? " · " + room.name : " · 公共通道"));
+  }
+
+  function startEquipDrag(ev, equip, node) {
+    if (state.drag) return;
+    ev.preventDefault();
+    selectEquip(equip.id, node);
+    state.drag = {
+      kind: "equip",
+      equip: equip,
+      node: node,
+      origX: equip.x,
+      origY: equip.y,
+      start: svgPoint(ev),
+      moved: false,
+      room: null
+    };
+    applyCompatClasses(equip.type);
+    document.body.style.userSelect = "none";
+  }
+
+  function beginRoomDrag(ev, room, mode, index) {
+    if (state.drag) return;
+    ev.preventDefault();
+    selectRoom(room.id);
+    state.drag = {
+      kind: "room",
+      room: room,
+      mode: mode,
+      index: index,
+      start: svgPoint(ev),
+      points: clone(room.points),
+      moved: false
+    };
+    document.body.style.userSelect = "none";
+  }
+
+  function updateRoomGeometry(room) {
+    var group = $("plan").querySelector('[data-room="' + room.id + '"]');
+    if (!group) return;
+    var poly = group.querySelector(".room-shape");
+    if (poly) poly.setAttribute("points", room.points.map(function (p) { return p[0] + "," + p[1]; }).join(" "));
+    var c = roomLabelPoint(room);
+    var label = group.querySelector(".room-label");
+    var sub = group.querySelector(".room-sub");
+    if (label) { label.setAttribute("x", c.x); label.setAttribute("y", c.y - 3); }
+    if (sub) { sub.setAttribute("x", c.x); sub.setAttribute("y", c.y + 16); }
+  }
+
+  function updateAllRoomHandles(room) {
+    var svg = $("plan");
+    room.points.forEach(function (p, i) {
+      var h = svg.querySelector('.room-handle[data-corner="' + i + '"]');
+      if (h) { h.setAttribute("cx", p[0]); h.setAttribute("cy", p[1]); }
+    });
+    for (var i = 0; i < 4; i++) {
+      var a = room.points[i];
+      var b = room.points[(i + 1) % 4];
+      var e = svg.querySelector('.room-edge[data-edge="' + i + '"]');
+      if (e) { e.setAttribute("cx", (a[0] + b[0]) / 2); e.setAttribute("cy", (a[1] + b[1]) / 2); }
+    }
+  }
+
+  function onPointerMove(ev) {
+    var drag = state.drag;
+    if (!drag) return;
+    if (drag.kind === "palette") {
+      drag.moved = true;
+      moveGhost(ev);
+      var p = svgPoint(ev);
+      if (insideMall(p)) {
+        drag.point = p;
+        drag.room = roomAt(p.x, p.y);
+        setHoverRoom(drag.room);
+      } else {
+        drag.point = null;
+        drag.room = null;
+        setHoverRoom(null);
+      }
+      return;
+    }
+    if (drag.kind === "equip") {
+      var pe = svgPoint(ev);
+      var dx0 = pe.x - drag.start.x;
+      var dy0 = pe.y - drag.start.y;
+      if (Math.abs(dx0) + Math.abs(dy0) > 2) drag.moved = true;
+      drag.equip.x = snap(clampNum(pe.x, 42, 958));
+      drag.equip.y = snap(clampNum(pe.y, 42, 638));
+      drag.node.setAttribute("transform", "translate(" + drag.equip.x + "," + drag.equip.y + ")");
+      drag.room = roomAt(drag.equip.x, drag.equip.y);
+      setHoverRoom(drag.room);
+      return;
+    }
+    if (drag.kind === "room") {
+      var pr = svgPoint(ev);
+      var dx = pr.x - drag.start.x;
+      var dy = pr.y - drag.start.y;
+      if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+      var base = clone(drag.points);
+      if (drag.mode === "move") {
+        var minX = Math.min.apply(null, base.map(function (p) { return p[0]; }));
+        var maxX = Math.max.apply(null, base.map(function (p) { return p[0]; }));
+        var minY = Math.min.apply(null, base.map(function (p) { return p[1]; }));
+        var maxY = Math.max.apply(null, base.map(function (p) { return p[1]; }));
+        dx = clampNum(dx, 35 - minX, 965 - maxX);
+        dy = clampNum(dy, 35 - minY, 645 - maxY);
+        drag.room.points = base.map(function (p) { return [snap(p[0] + dx), snap(p[1] + dy)]; });
+      } else if (drag.mode === "corner") {
+        drag.room.points = base.map(function (p, i) {
+          if (i !== drag.index) return p;
+          return [snap(clampNum(p[0] + dx, 35, 965)), snap(clampNum(p[1] + dy, 35, 645))];
+        });
+      } else if (drag.mode === "edge") {
+        var a = drag.index;
+        var b = (drag.index + 1) % 4;
+        drag.room.points = base.map(function (p, i) {
+          if (i !== a && i !== b) return p;
+          return [snap(clampNum(p[0] + dx, 35, 965)), snap(clampNum(p[1] + dy, 35, 645))];
+        });
+      }
+      updateRoomGeometry(drag.room);
+      updateAllRoomHandles(drag.room);
+    }
+  }
+
+  function finishDrag() {
+    var drag = state.drag;
+    if (!drag) return;
+    state.drag = null;
+    document.body.style.userSelect = "";
+    clearCompatClasses();
+    removeGhost();
+
+    if (drag.kind === "palette") {
+      if (drag.point && insideMall(drag.point)) {
+        var room = drag.room;
+        var def = EQUIPMENT[drag.typeId];
+        if (def.public || equipmentAllowed(drag.typeId, room)) {
+          addEquipment(drag.typeId, drag.point, room);
+        } else {
+          var allowed = def.rooms.map(function (r) { return ROOM_TYPES[r].name; }).join(" / ");
+          toast("「" + def.name + "」只能放入：" + allowed, true);
+        }
+      } else {
+        toast("请把设备拖到平面图内", true);
+      }
+      return;
+    }
+
+    if (drag.kind === "equip") {
+      if (!drag.moved) {
+        renderPanels();
+        return;
+      }
+      var equip = drag.equip;
+      var def2 = EQUIPMENT[equip.type];
+      var room2 = roomAt(equip.x, equip.y);
+      var ok = insideMall({ x: equip.x, y: equip.y }) && (def2.public || equipmentAllowed(equip.type, room2));
+      if (!ok) {
+        equip.x = drag.origX;
+        equip.y = drag.origY;
+        toast("该设备不能放在这里，已恢复原位", true);
+      } else {
+        equip.roomId = room2 ? room2.id : null;
+        state.selectedRoom = room2 ? room2.id : null;
+        toast("设备已移动：" + def2.name);
+      }
+      persist();
+      renderAll();
+      return;
+    }
+
+    if (drag.kind === "room") {
+      if (drag.moved && polygonArea(drag.room.points) < 1200) {
+        drag.room.points = clone(drag.points);
+        toast("房间轮廓太小，已恢复", true);
+      }
+      if (!drag.moved) {
+        renderPanels();
+        return;
+      }
+      persist();
+      renderPlan();
+      renderPanels();
+    }
+  }
+
+  function renderAll() {
+    renderFloorTabs();
+    updateFloorMeta();
+    renderPlan();
+    renderPalette();
+    renderPanels();
+  }
+
+  function roomLabelPoint(room) {
+    var c = centroid(room.points);
+    var minY = Math.min.apply(null, room.points.map(function (p) { return p[1]; }));
+    return { x: c.x, y: Math.min(c.y, minY + 34) };
+  }
+
+  function renderPlan() {
+    var svg = $("plan");
+    var floor = currentFloor();
+    svg.innerHTML = "";
+
+    var bg = svgEl("rect", { x: 0, y: 0, width: 1000, height: 680, class: "mall-bg" });
+    svg.appendChild(bg);
+    svg.appendChild(svgEl("rect", { x: 30, y: 30, width: 940, height: 620, class: "mall-inner" }));
+    svg.appendChild(svgEl("rect", { x: 430, y: 30, width: 140, height: 620, class: "corridor" }));
+    svg.appendChild(svgEl("rect", { x: 30, y: 230, width: 940, height: 190, class: "corridor" }));
+
+    for (var gx = 450; gx <= 550; gx += 20) {
+      svg.appendChild(svgEl("line", { x1: gx, y1: 30, x2: gx, y2: 650, class: "corridor-grid" }));
+    }
+    for (var gy = 250; gy <= 400; gy += 20) {
+      svg.appendChild(svgEl("line", { x1: 30, y1: gy, x2: 970, y2: gy, class: "corridor-grid" }));
+    }
+
+    var court = svgEl("rect", { x: 438, y: 268, width: 124, height: 124, rx: 62, class: "court" });
+    svg.appendChild(court);
+    var courtText = svgEl("text", { x: 500, y: 332, class: "court-text" });
+    courtText.textContent = "中庭";
+    svg.appendChild(courtText);
+
+    var entrance = svgEl("rect", { x: 448, y: 620, width: 104, height: 24, rx: 7, class: "entrance" });
+    svg.appendChild(entrance);
+    var entranceText = svgEl("text", { x: 500, y: 638, class: "entrance-text" });
+    entranceText.textContent = "主入口";
+    svg.appendChild(entranceText);
+
+    var water = svgEl("text", { x: 500, y: 354, class: "floor-watermark" });
+    water.textContent = floor.label;
+    svg.appendChild(water);
+
+    var roomsLayer = svgEl("g", { id: "roomsLayer" });
+    floor.rooms.forEach(function (room) {
+      var type = ROOM_TYPES[room.type] || ROOM_TYPES.fashion;
+      var group = svgEl("g", {
+        class: "room-group" + (state.selectedRoom === room.id ? " selected" : ""),
+        "data-room": room.id
+      });
+      group.style.color = type.ink;
+      var poly = svgEl("polygon", {
+        points: room.points.map(function (p) { return p[0] + "," + p[1]; }).join(" "),
+        fill: type.color,
+        class: "room-shape"
+      });
+      group.appendChild(poly);
+
+      var c = roomLabelPoint(room);
+      var label = svgEl("text", { x: c.x, y: c.y - 3, class: "room-label" });
+      label.textContent = room.name;
+      group.appendChild(label);
+      var sub = svgEl("text", { x: c.x, y: c.y + 16, class: "room-sub" });
+      sub.textContent = type.name;
+      group.appendChild(sub);
+
+      group.addEventListener("pointerdown", function (ev) {
+        if (ev.button != null && ev.button !== 0) return;
+        ev.stopPropagation();
+        beginRoomDrag(ev, room, "move", 0);
+      });
+      roomsLayer.appendChild(group);
+    });
+    svg.appendChild(roomsLayer);
+
+    svg.appendChild(svgEl("rect", { x: 30, y: 30, width: 940, height: 620, class: "mall-wall" }));
+    svg.appendChild(svgEl("rect", { x: 37, y: 37, width: 926, height: 606, class: "mall-wall-thin" }));
+    svg.appendChild(entrance);
+    svg.appendChild(entranceText);
+
+    var equipLayer = svgEl("g", { id: "equipmentLayer" });
+    floor.equipment.forEach(function (equip) {
+      equipLayer.appendChild(equipmentNode(equip, floor));
+    });
+    svg.appendChild(equipLayer);
+
+    renderRoomHandles();
+
+    svg.onpointerdown = function (ev) {
+      if (ev.target === svg || ev.target.classList.contains("mall-inner") ||
+          ev.target.classList.contains("corridor") || ev.target.classList.contains("court") ||
+          ev.target.classList.contains("mall-wall") || ev.target.classList.contains("mall-wall-thin")) {
+        state.selectedRoom = null;
+        state.selectedEquip = null;
+        renderPlan();
+        renderPanels();
+      }
+    };
+  }
+
+  function renderRoomHandles() {
+    var svg = $("plan");
+    var old = svg.querySelector(".handle-layer");
+    if (old) old.remove();
+    var room = currentRoom();
+    if (!room) return;
+    var layer = svgEl("g", { class: "handle-layer" });
+    room.points.forEach(function (p, index) {
+      var handle = svgEl("circle", { cx: p[0], cy: p[1], r: 8, class: "room-handle", "data-corner": index });
+      handle.addEventListener("pointerdown", function (ev) {
+        ev.stopPropagation();
+        beginRoomDrag(ev, room, "corner", index);
+      });
+      layer.appendChild(handle);
+    });
+    for (var i = 0; i < 4; i++) {
+      var a = room.points[i];
+      var b = room.points[(i + 1) % 4];
+      var mid = { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
+      var edge = svgEl("circle", { cx: mid.x, cy: mid.y, r: 6.5, class: "room-edge", "data-edge": i });
+      edge.addEventListener("pointerdown", function (ev) {
+        ev.stopPropagation();
+        beginRoomDrag(ev, room, "edge", Number(ev.currentTarget.getAttribute("data-edge")));
+      });
+      layer.appendChild(edge);
+    }
+    svg.appendChild(layer);
+  }
+
+  function selectRoom(roomId) {
+    state.selectedRoom = roomId;
+    state.selectedEquip = null;
+    var groups = $("plan").querySelectorAll(".room-group");
+    for (var i = 0; i < groups.length; i++) {
+      groups[i].classList.toggle("selected", groups[i].getAttribute("data-room") === roomId);
+    }
+    renderRoomHandles();
+    renderPanels();
+  }
+
+  function selectEquip(equipId, node) {
+    state.selectedEquip = equipId;
+    var floor = currentFloor();
+    var equip = floor.equipment.filter(function (e) { return e.id === equipId; })[0];
+    state.selectedRoom = equip && equip.roomId ? equip.roomId : null;
+    var nodes = $("plan").querySelectorAll(".equipment");
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].classList.toggle("selected", nodes[i].getAttribute("data-equip") === equipId);
+    }
+    var groups = $("plan").querySelectorAll(".room-group");
+    for (var j = 0; j < groups.length; j++) {
+      groups[j].classList.toggle("selected", groups[j].getAttribute("data-room") === state.selectedRoom);
+    }
+    renderRoomHandles();
+    renderPanels();
+  }
+  function equipmentNode(equip, floor) {
+    var def = EQUIPMENT[equip.type] || EQUIPMENT.info;
+    var selected = state.selectedEquip === equip.id;
+    var group = svgEl("g", {
+      class: "equipment" + (selected ? " selected" : ""),
+      transform: "translate(" + equip.x + "," + equip.y + ")",
+      "data-equip": equip.id
+    });
+    var title = svgEl("title");
+    title.textContent = def.name + " · " + equipmentRoomText(equip, floor);
+    group.appendChild(title);
+    if (selected) group.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 24, class: "eq-ring" }));
+    group.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 16, class: "eq-bg" }));
+    var icon = svgEl("svg", {
+      x: -9, y: -9, width: 18, height: 18, viewBox: "0 0 24 24",
+      fill: "none", stroke: "currentColor", "stroke-width": "1.7",
+      "stroke-linecap": "round", "stroke-linejoin": "round",
+      class: "eq-icon"
+    });
+    var use = svgEl("use");
+    use.setAttribute("href", "#i-" + def.icon);
+    icon.appendChild(use);
+    group.appendChild(icon);
+    var label = svgEl("text", { x: 0, y: 28 });
+    label.textContent = def.name;
+    group.appendChild(label);
+
+    group.addEventListener("pointerdown", function (ev) {
+      if (ev.button != null && ev.button !== 0) return;
+      ev.stopPropagation();
+      startEquipDrag(ev, equip, group);
+    });
+    return group;
+  }
+
+  function exportLayout() {
+    var data = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      floors: state.floors
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "商场楼层导览-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
+    toast("布局已导出");
+  }
+
+  function bindUI() {
+    $("roomName").addEventListener("input", function () {
+      var room = currentRoom();
+      if (!room) return;
+      room.name = this.value.slice(0, 20);
+      updateRoomGeometry(room);
+      persist();
+    });
+
+    $("roomType").addEventListener("change", function () {
+      var room = currentRoom();
+      if (!room) return;
+      room.type = this.value;
+      persist();
+      renderPlan();
+      renderPanels();
+      toast("房间功能已更新：" + ROOM_TYPES[room.type].name);
+    });
+
+    $("btnRemoveEquip").addEventListener("click", function () {
+      var floor = currentFloor();
+      var equip = currentEquip();
+      if (!equip) return;
+      floor.equipment = floor.equipment.filter(function (e) { return e.id !== equip.id; });
+      state.selectedEquip = null;
+      state.selectedRoom = equip.roomId || null;
+      persist();
+      renderAll();
+      toast("已删除：" + EQUIPMENT[equip.type].name);
+    });
+
+    $("btnFocusRoom").addEventListener("click", function () {
+      var equip = currentEquip();
+      if (!equip || !equip.roomId) {
+        toast("该设备在公共通道，没有所属房间");
+        return;
+      }
+      selectRoom(equip.roomId);
+    });
+
+    $("btnClearEquip").addEventListener("click", function () {
+      var floor = currentFloor();
+      if (!floor.equipment.length) {
+        toast("本层还没有设备");
+        return;
+      }
+      if (!window.confirm("确定清空 " + floor.label + " 的全部设备？房间布局会保留。")) return;
+      floor.equipment = [];
+      state.selectedEquip = null;
+      persist();
+      renderAll();
+      toast("已清空本层设备");
+    });
+
+    $("btnReset").addEventListener("click", function () {
+      if (!window.confirm("重置 " + currentFloor().label + " 的房间和设备到默认布局？")) return;
+      var fresh = defaultFloors().filter(function (f) { return f.id === state.activeFloor; })[0];
+      state.floors = state.floors.map(function (f) { return f.id === state.activeFloor ? fresh : f; });
+      state.selectedRoom = null;
+      state.selectedEquip = null;
+      persist();
+      renderAll();
+      toast("已恢复本层默认布局");
+    });
+
+    $("btnExport").addEventListener("click", exportLayout);
+
+    document.addEventListener("pointermove", onPointerMove);
+    document.addEventListener("pointerup", finishDrag);
+    document.addEventListener("pointercancel", finishDrag);
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Delete" && ev.key !== "Backspace") return;
+      var tag = (ev.target && ev.target.tagName) || "";
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (!state.selectedEquip) return;
+      ev.preventDefault();
+      $("btnRemoveEquip").click();
+    });
+  }
+
+  loadState();
+  bindUI();
+  renderAll();
+})();
+</script>
+</body>
+</html>
